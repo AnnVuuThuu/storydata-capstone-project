@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>StoryData | Data Review</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        .drop-zone {
+            min-height: 220px;
+        }
+
+        .sortable-ghost {
+            opacity: 0.35;
+        }
+
+        .sortable-chosen {
+            transform: scale(1.01);
+        }
+
+        .sortable-drag {
+            cursor: grabbing !important;
+        }
+
+        .column-item {
+            cursor: grab;
+            user-select: none;
+        }
+
+        .column-item:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden {{ 'theme-dark text-slate-100' if current_theme == 'dark' else '' }}">
+
+<nav class="fixed top-0 w-full {{ 'bg-slate-900/80 border-slate-700' if current_theme == 'dark' else 'bg-white/80 border-slate-200' }} backdrop-blur-md border-b z-40">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3 group cursor-pointer" onclick="window.location.href='/'">
+            <div class="relative flex items-end gap-1 h-6">
+                <div class="w-1.5 h-3 bg-indigo-400 rounded-full transition-all group-hover:h-5"></div>
+                <div class="w-1.5 h-5 bg-indigo-500 rounded-full transition-all group-hover:h-3"></div>
+                <div class="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
+            </div>
+            <span class="text-xl font-bold {{ 'text-white' if current_theme == 'dark' else 'text-slate-900' }} tracking-tight">StoryData</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-8">
+            <a href="/" class="text-sm font-semibold {{ 'text-slate-300 hover:text-indigo-300' if current_theme == 'dark' else 'text-slate-600 hover:text-indigo-600' }}">Home</a>
+            <a href="/projects" class="text-sm font-semibold {{ 'text-slate-300 hover:text-indigo-300' if current_theme == 'dark' else 'text-slate-600 hover:text-indigo-600' }}">My Projects</a>
+            <a href="/resources" class="text-sm font-semibold {{ 'text-slate-300 hover:text-indigo-300' if current_theme == 'dark' else 'text-slate-600 hover:text-indigo-600' }}">Resources</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            {% if current_user %}
+            <details class="account-dropdown relative">
+                <summary class="list-none flex items-center gap-2 px-3 py-1.5 rounded-full border {{ 'border-slate-700 bg-slate-800/80 hover:bg-slate-800' if current_theme == 'dark' else 'border-slate-200 hover:bg-slate-50' }} transition cursor-pointer">
+                    <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold {{ 'text-slate-100' if current_theme == 'dark' else 'text-slate-700' }}">{{ current_user['name'] }}</span>
+                    <svg class="account-caret w-4 h-4 {{ 'text-slate-400' if current_theme == 'dark' else 'text-slate-500' }} transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </summary>
+                <div class="absolute right-0 mt-3 w-56 rounded-2xl border {{ 'border-slate-700 bg-slate-900/95' if current_theme == 'dark' else 'border-slate-200 bg-white/95' }} backdrop-blur-xl shadow-xl p-2">
+                    <a href="{{ url_for('account_settings') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold {{ 'text-slate-100 hover:bg-slate-800' if current_theme == 'dark' else 'text-slate-700 hover:bg-slate-50' }}">Settings</a>
+                    <form action="{{ url_for('logout') }}" method="POST">
+                        <button type="submit" class="w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50/10">Log Out</button>
+                    </form>
+                </div>
+            </details>
+            {% else %}
+            <button onclick="window.location.href='{{ url_for('login') }}'" class="flex items-center gap-2 px-3 py-1.5 rounded-full border {{ 'border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-100' if current_theme == 'dark' else 'border-slate-200 hover:bg-slate-50 text-slate-700' }} transition">
+                <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <span class="text-xs font-bold">Account</span>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<main class="p-4 pt-32 pb-16">
+    <div class="max-w-4xl mx-auto">
+
+        <div class="text-center mb-8">
+            <p class="text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-500 mb-3">
+                Review Before Visualization
+            </p>
+            <h1 class="text-4xl font-extrabold {{ 'text-white' if current_theme == 'dark' else 'text-slate-900' }} tracking-tight">
+                Cleaned data preview
+            </h1>
+        </div>
+
+        <div class="{{ 'bg-white/95 border-slate-700' if current_theme == 'dark' else 'bg-white border-slate-200' }} border rounded-[2rem] p-8 shadow-sm space-y-6">
+
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 mb-2">
+                    Project
+                </p>
+                <h2 class="text-base font-semibold text-slate-900">
+                    {{ project_name }}
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                        Original File Columns
+                    </p>
+                    <p id="originalColumnCount" class="text-xl font-bold text-slate-900">
+                        {{ meta.original_column_count }}
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-2">
+                        Blanks Replaced With 0
+                    </p>
+                    <p id="blanksReplaced" class="text-xl font-bold text-slate-900">
+                        {{ meta.blanks_replaced_with_zero }}
+                    </p>
+                </div>
+            </div>
+
+            <div id="validationWarnings" class="{% if not meta.validation_warnings %}hidden {% endif %}rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+                <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-600 mb-3">
+                    Dataset Notes
+                </p>
+                <ul id="validationWarningsList" class="space-y-2 text-left">
+                    {% for warning in meta.validation_warnings %}
+                    <li>{{ warning }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <p class="text-sm font-semibold text-slate-800 mb-3">Pick columns for visualization</p>
+                    <p class="text-xs text-slate-400 mb-3">
+                        Drag any columns you want to include here. The first selected column will be used first, and you can still change everything later on the visualization page.
+                    </p>
+
+                    <div id="selectedZone"
+                         class="drop-zone rounded-2xl border border-slate-200 bg-indigo-50/40 p-3 space-y-2">
+                        {% for col in meta.selected_columns %}
+                        <div class="column-item flex items-center justify-between rounded-xl border border-indigo-100 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-sm"
+                             data-col="{{ col }}">
+                            <span>{{ col }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9h8M8 15h8" />
+                            </svg>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-sm font-semibold text-slate-800 mb-3">Available columns</p>
+                    <p class="text-xs text-slate-400 mb-3">
+                        Drag columns in or out as you want. After continuing, the visualization page will still let you adjust the chart configuration.
+                    </p>
+
+                    <div id="availableZone"
+                         class="drop-zone rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                        {% for col in meta.ignored_columns %}
+                        <div class="column-item flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm"
+                             data-col="{{ col }}">
+                            <span>{{ col }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9h8M8 15h8" />
+                            </svg>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-2">
+                <p class="text-sm text-slate-500 leading-relaxed">
+                    Please confirm to continue. If you want to save this project, you will be asked to log in or create an account first.
+                </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-end">
+                <form action="{{ url_for('cancel_preview') }}" method="POST">
+                    <button type="submit"
+                            class="w-full sm:w-auto px-6 py-3 bg-white text-slate-700 rounded-xl text-xs font-bold uppercase tracking-[0.16em] border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition">
+                        Cancel
+                    </button>
+                </form>
+
+                <form action="{{ url_for('confirm_preview') }}" method="POST">
+                    <button type="submit"
+                            class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white rounded-xl text-xs font-bold uppercase tracking-[0.16em] hover:bg-indigo-700 transition shadow-lg shadow-indigo-100">
+                        {{ 'Save And Continue' if current_user else 'Log In To Save' }}
+                    </button>
+                </form>
+            </div>
+
+        </div>
+
+    </div>
+</main>
+
+<script>
+  document.addEventListener("mousemove", (e) => {
+    const x = (e.clientX / window.innerWidth - 0.5) * 10;
+    const y = (e.clientY / window.innerHeight - 0.5) * 10;
+    document.body.style.setProperty("--mx", `${x}px`);
+    document.body.style.setProperty("--my", `${y}px`);
+  });
+
+  function getSelectedColumns() {
+    return Array.from(document.querySelectorAll("#selectedZone .column-item"))
+      .map(el => el.dataset.col);
+  }
+
+  function buildSelectedItem(colName) {
+    const item = document.createElement("div");
+    item.className = "column-item flex items-center justify-between rounded-xl border border-indigo-100 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-sm";
+    item.dataset.col = colName;
+    item.innerHTML = `
+      <span>${colName}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9h8M8 15h8" />
+      </svg>
+    `;
+    return item;
+  }
+
+  function buildAvailableItem(colName) {
+    const item = document.createElement("div");
+    item.className = "column-item flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm";
+    item.dataset.col = colName;
+    item.innerHTML = `
+      <span>${colName}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9h8M8 15h8" />
+      </svg>
+    `;
+    return item;
+  }
+
+  function updatePreviewUI(meta) {
+    document.getElementById("originalColumnCount").textContent = meta.original_column_count;
+    document.getElementById("blanksReplaced").textContent = meta.blanks_replaced_with_zero;
+
+    const selectedZone = document.getElementById("selectedZone");
+    const availableZone = document.getElementById("availableZone");
+    const validationWarnings = document.getElementById("validationWarnings");
+    const validationWarningsList = document.getElementById("validationWarningsList");
+
+    selectedZone.innerHTML = "";
+    availableZone.innerHTML = "";
+    validationWarningsList.innerHTML = "";
+
+    meta.selected_columns.forEach((col) => {
+      selectedZone.appendChild(buildSelectedItem(col));
+    });
+
+    meta.ignored_columns.forEach((col) => {
+      availableZone.appendChild(buildAvailableItem(col));
+    });
+
+    if (meta.validation_warnings && meta.validation_warnings.length) {
+      validationWarnings.classList.remove("hidden");
+      meta.validation_warnings.forEach((warning) => {
+        const item = document.createElement("li");
+        item.textContent = warning;
+        validationWarningsList.appendChild(item);
+      });
+    } else {
+      validationWarnings.classList.add("hidden");
+    }
+  }
+
+  async function syncSelectedColumns() {
+    const selectedColumns = getSelectedColumns();
+
+    try {
+      const response = await fetch("/preview/update-columns", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          selected_columns: selectedColumns
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        alert(result.message || "Could not update selected columns.");
+        return false;
+      }
+
+      updatePreviewUI(result.meta);
+      return true;
+    } catch (error) {
+      alert("Could not update selected columns.");
+      return false;
+    }
+  }
+
+  const sortableOptions = {
+    group: {
+      name: "shared-columns",
+      pull: true,
+      put: true
+    },
+    animation: 180,
+    swapThreshold: 0.65,
+    forceFallback: true,
+    fallbackOnBody: true,
+    emptyInsertThreshold: 12,
+    onEnd: async function (evt) {
+      const ok = await syncSelectedColumns();
+
+      if (!ok) {
+        if (evt.from && evt.item) {
+          if (evt.oldIndex >= evt.from.children.length) {
+            evt.from.appendChild(evt.item);
+          } else {
+            evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+          }
+        }
+      }
+    }
+  };
+
+  new Sortable(document.getElementById("selectedZone"), sortableOptions);
+  new Sortable(document.getElementById("availableZone"), sortableOptions);
+</script>
+
+</body>
+</html>

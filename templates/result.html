@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>StoryData | Analytics Dashboard</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto:wght@400;700&family=Playfair+Display:wght@700&family=Montserrat:wght@400;700&family=Fira+Mono&family=Lora&family=Oswald&family=Open+Sans&family=Poppins:wght@400;600&family=Dancing+Script&display=swap" rel="stylesheet">
+
+  <style>
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 999px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+    .left-pane { height: 100vh; overflow-y: auto; }
+    .right-pane { height: 100vh; overflow-y: auto; }
+
+    .config-panel {
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .control-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .control-input {
+      width: 100%;
+      padding: 12px 14px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      font-size: 12px;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    .control-input:focus {
+      border-color: #6366f1;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #64748b;
+      margin-bottom: 14px;
+    }
+
+    .minimal-block {
+      padding-bottom: 18px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 18px;
+    }
+
+    .minimal-block:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .chart-stage {
+      width: 100%;
+      max-width: 1040px;
+      min-height: 500px;
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      grid-template-rows: auto minmax(370px, 1fr) auto;
+      align-items: stretch;
+      gap: 14px 18px;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      min-height: 370px;
+    }
+
+    .editable-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      border: 1px dashed transparent;
+      border-radius: 16px;
+      color: #0f172a;
+      background: transparent;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: text;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .editable-label:hover,
+    .editable-label:focus {
+      border-color: #a5b4fc;
+      background: #eef2ff;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.08);
+    }
+
+    .chart-title-editor {
+      grid-column: 1 / -1;
+      justify-self: center;
+      max-width: 80%;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .axis-editor-x {
+      grid-column: 2;
+      justify-self: center;
+      max-width: 70%;
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .axis-editor-y {
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: center;
+      align-self: center;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      min-height: 180px;
+      max-height: 340px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .edit-hint {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .return-button {
+      box-shadow: 0 14px 36px rgba(99, 102, 241, 0.12);
+    }
+
+    .toolbar-shell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+      padding: 0 18px;
+    }
+
+    .chart-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .toolbar-button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .toolbar-button:hover,
+    .toolbar-button:focus-visible {
+      background: linear-gradient(180deg, #f8fbff 0%, #eef2ff 100%);
+      border-color: #c7d2fe;
+      color: #4f46e5;
+      outline: none;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(99, 102, 241, 0.12);
+    }
+
+    .toolbar-button.is-active {
+      background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+      border-color: #a5b4fc;
+      color: #4338ca;
+      box-shadow: 0 12px 24px rgba(99, 102, 241, 0.16);
+    }
+
+    .toolbar-button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .toolbar-button.is-toggled {
+      background: linear-gradient(180deg, #ecfeff 0%, #cffafe 100%);
+      border-color: #67e8f9;
+      color: #0f766e;
+      box-shadow: 0 10px 22px rgba(34, 211, 238, 0.16);
+    }
+
+    .toolbar-button::after {
+      content: attr(data-tool-label);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      transform: translateX(-50%) translateY(4px);
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      box-shadow: 0 16px 34px rgba(15, 23, 42, 0.24);
+      z-index: 20;
+    }
+
+    .toolbar-button::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 4px);
+      width: 10px;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      transform: translateX(-50%) rotate(45deg);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.16s ease, visibility 0.16s ease;
+      z-index: 19;
+    }
+
+    .toolbar-button:hover::after,
+    .toolbar-button:hover::before,
+    .toolbar-button:focus-visible::after,
+    .toolbar-button:focus-visible::before {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .toolbar-button:hover::after,
+    .toolbar-button:focus-visible::after {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1100px) {
+      .toolbar-shell {
+        padding: 0 10px;
+      }
+
+      .chart-toolbar {
+        gap: 6px;
+        padding: 7px 8px;
+      }
+
+      .toolbar-button {
+        width: 38px;
+        height: 38px;
+      }
+    }
+  </style>
+</head>
+
+<body class="{{ 'theme-dark bg-slate-950 text-slate-100' if current_theme == 'dark' else 'bg-[#f8fafc]' }} font-['Inter'] overflow-hidden">
+  <div class="flex h-screen">
+
+    <div class="left-pane flex-[3] p-6 space-y-6 {{ 'bg-slate-900/55' if current_theme == 'dark' else 'bg-slate-50/50' }} custom-scrollbar">
+      <div class="flex justify-between items-center gap-4 {{ 'bg-slate-900/80 border-slate-700' if current_theme == 'dark' else 'bg-white border-slate-100' }} p-4 rounded-2xl shadow-sm border">
+        <div class="flex items-center">
+          <a href="{{ url_for('review_project', project_id=project_id) if project_id else '/' }}" class="return-button flex h-12 w-12 items-center justify-center rounded-full border {{ 'border-slate-700 bg-slate-800/85 hover:bg-slate-800' if current_theme == 'dark' else 'border-indigo-100 bg-gradient-to-br from-indigo-50 to-white hover:from-indigo-100 hover:to-indigo-50 hover:border-indigo-200' }} transition group">
+            <svg class="w-5 h-5 {{ 'text-slate-300 group-hover:text-indigo-300' if current_theme == 'dark' else 'text-indigo-500 group-hover:text-indigo-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="toolbar-shell">
+          <div class="chart-toolbar" role="toolbar" aria-label="Chart navigation tools">
+            <button type="button" class="toolbar-button" data-tool-label="Autoscale" data-tool-action="autoscale" aria-label="Autoscale">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 4H4v5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4l6.5 6.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 20h5v-5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 20l-6.5-6.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 9V4h-5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.5 10.5L20 4"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 15v5h5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.5 13.5L4 20"/>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-button" data-tool-label="Zoom in" data-tool-action="zoom-in" aria-label="Zoom in">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="10.5" cy="10.5" r="5.75" stroke-width="1.8"></circle>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 15l5 5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.5 8v5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10.5h5"/>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-button" data-tool-label="Zoom out" data-tool-action="zoom-out" aria-label="Zoom out">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle cx="10.5" cy="10.5" r="5.75" stroke-width="1.8"></circle>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 15l5 5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10.5h5"/>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-button" data-tool-label="Pan" data-tool-action="pan" aria-label="Pan">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 2.75v8.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.2 5.7L12 2.75 14.8 5.7"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 21.25v-8.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.2 18.3L12 21.25l2.8-2.95"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.75 12h8.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5.7 9.2 2.75 12l2.95 2.8"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21.25 12h-8.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18.3 9.2 21.25 12l-2.95 2.8"/>
+              </svg>
+            </button>
+            <button type="button" class="toolbar-button is-toggled" data-tool-label="Grid lines" data-tool-action="grid-lines" aria-label="Grid lines">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <rect x="4" y="4" width="16" height="16" rx="2.25" stroke-width="1.8"></rect>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <a href="/resources" class="px-4 py-2.5 rounded-xl text-xs font-bold border {{ 'border-slate-700 text-slate-200 hover:border-indigo-300 hover:text-indigo-300' if current_theme == 'dark' else 'border-slate-200 hover:border-indigo-500 hover:text-indigo-600' }} transition">
+            Resources
+          </a>
+
+          <button id="exportPdfBtn"
+            class="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-indigo-600 transition shadow-lg shadow-indigo-100">
+            Export PDF
+          </button>
+
+          <button id="exportPngBtn"
+            class="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-indigo-600 transition shadow-lg shadow-indigo-100">
+            Export PNG
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-200 min-h-[460px] flex items-center justify-center">
+        <div class="w-full flex flex-col items-center">
+          <div class="edit-hint">Click the chart title or axis labels to rename them</div>
+          <div class="chart-stage">
+            <div id="chartTitleDisplay" class="editable-label chart-title-editor" contenteditable="true" role="textbox" aria-label="Chart title"></div>
+            <div id="yAxisTitleDisplay" class="editable-label axis-editor-y" contenteditable="true" role="textbox" aria-label="Y axis title"></div>
+            <div class="chart-canvas-wrap">
+              <canvas id="mainChart"></canvas>
+            </div>
+            <div id="xAxisTitleDisplay" class="editable-label axis-editor-x" contenteditable="true" role="textbox" aria-label="X axis title"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-[2rem] shadow-sm border border-slate-200 overflow-hidden">
+        <div class="w-full px-8 py-5 flex justify-between items-center border-b border-slate-100">
+          <h3 class="font-bold text-slate-800 text-xs uppercase tracking-widest">Data Source Preview</h3>
+
+          <div class="flex items-center gap-3">
+            <span id="rowCount" class="text-[10px] text-slate-400 font-bold"></span>
+            <button type="button"
+              onclick="document.getElementById('tableWrap').classList.toggle('hidden')"
+              class="text-[10px] font-bold uppercase tracking-widest text-indigo-600 hover:underline">
+              Toggle
+            </button>
+          </div>
+        </div>
+
+        <div id="tableWrap" class="block">
+          <div class="max-h-72 overflow-auto custom-scrollbar">
+            <table class="w-full text-left text-xs text-slate-600 border-collapse">
+              <thead class="sticky top-0 bg-slate-50 shadow-sm">
+                <tr id="tableHeader"></tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-6"></div>
+    </div>
+
+    <div class="right-pane w-[310px] {{ 'bg-white border-slate-200' if current_theme == 'dark' else 'bg-white border-slate-200' }} border-l">
+      <div class="config-panel custom-scrollbar">
+        <div class="px-6 pt-6 pb-4 border-b border-slate-100 sticky top-0 bg-white z-10">
+          <h3 class="font-bold text-slate-900 text-xl tracking-tight">Configuration</h3>
+          <p class="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">Design Your Story</p>
+        </div>
+
+        <div class="px-6 py-5">
+
+          <div class="minimal-block">
+            <div class="section-title">01. Data Mapping</div>
+
+            <div class="mb-4">
+              <label class="control-label">X-Axis (Labels)</label>
+              <select id="xCol" onchange="handleConfigChange()" class="control-input">
+                {% for col in columns %}<option value="{{col}}">{{col}}</option>{% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label class="control-label">Y-Axis (Values)</label>
+              <select id="yCol" onchange="handleConfigChange()" class="control-input">
+                {% for col in columns %}<option value="{{col}}">{{col}}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="minimal-block">
+            <div class="section-title">02. Chart Type</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setChartType('bar')" class="p-3 text-[10px] font-bold bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:text-indigo-600 transition text-center">Bar</button>
+              <button onclick="setChartType('line')" class="p-3 text-[10px] font-bold bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:text-indigo-600 transition text-center">Line</button>
+              <button onclick="setChartType('doughnut')" class="p-3 text-[10px] font-bold bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:text-indigo-600 transition text-center">Donut</button>
+              <button onclick="setChartType('radar')" class="p-3 text-[10px] font-bold bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:text-indigo-600 transition text-center">Radar</button>
+              <button onclick="setChartType('polarArea')" class="p-3 text-[10px] font-bold bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:text-indigo-600 transition text-center">Polar</button>
+              <button onclick="setChartType('scatter')" class="p-3 text-[10px] font-bold bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:text-indigo-600 transition text-center">Scatter</button>
+            </div>
+          </div>
+
+          <div class="minimal-block">
+            <div class="section-title">03. Aesthetics</div>
+
+            <div class="mb-4">
+              <label class="control-label">Typography</label>
+              <select id="fontFamily" onchange="handleConfigChange()" class="control-input">
+                <option value="'Inter'">Inter (Modern)</option>
+                <option value="'Roboto'">Roboto (Standard)</option>
+                <option value="'Playfair Display'">Playfair (Elegant)</option>
+                <option value="'Montserrat'">Montserrat (Geometric)</option>
+                <option value="'Fira Mono'">Fira Mono (Code)</option>
+                <option value="'Lora'">Lora (Serif)</option>
+                <option value="'Poppins'">Poppins (Soft)</option>
+                <option value="'Oswald'">Oswald (Condensed)</option>
+                <option value="'Dancing Script'">Dancing (Script)</option>
+                <option value="'Open Sans'">Open Sans (Clean)</option>
+              </select>
+            </div>
+
+            <div class="mb-4">
+              <label class="control-label">Primary Color</label>
+              <div class="flex items-center gap-4">
+                <input type="color" id="colorPicker" value="#6366f1" oninput="handleConfigChange()"
+                       class="w-11 h-11 bg-transparent border-none cursor-pointer p-0">
+                <span class="text-[11px] font-semibold text-slate-500">Pick your main chart color</span>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="control-label">Transparency</label>
+              <input type="range" id="transparency" min="0.1" max="1" step="0.05" value="0.4" oninput="handleTransparencyChange()"
+                     class="w-full accent-indigo-600">
+              <div class="flex justify-between items-center mt-2">
+                <span class="text-[10px] text-slate-400 font-bold uppercase">Soft</span>
+                <span id="transparencyValue" class="text-[10px] text-slate-500 font-bold uppercase">40%</span>
+                <span class="text-[10px] text-slate-400 font-bold uppercase">Solid</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="control-label">Corner Radius</label>
+              <input type="range" id="cornerRadius" min="0" max="50" value="12" oninput="handleConfigChange()"
+                     class="w-full accent-indigo-600">
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const rawData = {{ data | safe }};
+  const projectId = {{ project_id | default("null") }};
+  const projectName = {{ project_name | default("", true) | tojson }};
+  const savedConfig = {{ saved_config | default({}) | tojson }};
+  let chartInstance = null;
+  let currentType = savedConfig.chart_type || 'bar';
+  let currentTransparency = savedConfig.transparency ?? 0.4;
+  let saveConfigTimer = null;
+  let previousXAxisKey = savedConfig.x_axis || '';
+  let previousYAxisKey = savedConfig.y_axis || '';
+  let activeToolbarMode = null;
+  let panDragState = null;
+  let gridLinesVisible = true;
+
+  if (window.ChartZoom) {
+    Chart.register(window.ChartZoom);
+  }
+
+  function hexToRgba(hex, alpha) {
+    const cleanHex = hex.replace('#', '');
+    const bigint = parseInt(cleanHex, 16);
+
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function hexToHsl(hex) {
+    const cleanHex = hex.replace('#', '');
+    const r = parseInt(cleanHex.substring(0, 2), 16) / 255;
+    const g = parseInt(cleanHex.substring(2, 4), 16) / 255;
+    const b = parseInt(cleanHex.substring(4, 6), 16) / 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    let h = 0;
+    let s = 0;
+    const l = (max + min) / 2;
+
+    if (delta !== 0) {
+      s = delta / (1 - Math.abs(2 * l - 1));
+
+      switch (max) {
+        case r:
+          h = 60 * (((g - b) / delta) % 6);
+          break;
+        case g:
+          h = 60 * (((b - r) / delta) + 2);
+          break;
+        default:
+          h = 60 * (((r - g) / delta) + 4);
+          break;
+      }
+    }
+
+    if (h < 0) h += 360;
+
+    return {
+      h,
+      s: s * 100,
+      l: l * 100
+    };
+  }
+
+  function hslToRgba(h, s, l, alpha) {
+    return `hsla(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%, ${alpha})`;
+  }
+
+  function buildSegmentPalette(baseHex, count, alpha) {
+    const { h, s, l } = hexToHsl(baseHex);
+
+    if (count <= 1) {
+      return [hexToRgba(baseHex, alpha)];
+    }
+
+    // Softer, premium-looking offsets inspired by polished product palettes.
+    const paletteSteps = [
+      { hue: -18, sat: -6, light: 10 },
+      { hue: 0, sat: 4, light: 2 },
+      { hue: 16, sat: -2, light: 14 },
+      { hue: 32, sat: -10, light: -4 },
+      { hue: -34, sat: -8, light: 16 },
+      { hue: 22, sat: 2, light: -10 }
+    ];
+
+    return Array.from({ length: count }, (_, index) => {
+      const step = paletteSteps[index % paletteSteps.length];
+      const cycleOffset = Math.floor(index / paletteSteps.length) * 8;
+
+      const nextHue = (h + step.hue + cycleOffset + 360) % 360;
+      const nextSat = Math.max(42, Math.min(72, s + step.sat));
+      const nextLight = Math.max(42, Math.min(68, l + step.light - cycleOffset * 0.35));
+
+      return hslToRgba(nextHue, nextSat, nextLight, alpha);
+    });
+  }
+
+  function applySavedConfig() {
+    const xSelect = document.getElementById('xCol');
+    const ySelect = document.getElementById('yCol');
+    const fontSelect = document.getElementById('fontFamily');
+    const colorPicker = document.getElementById('colorPicker');
+    const cornerRadius = document.getElementById('cornerRadius');
+    const transparency = document.getElementById('transparency');
+    const transparencyValue = document.getElementById('transparencyValue');
+    const chartTitle = document.getElementById('chartTitleDisplay');
+    const xAxisTitle = document.getElementById('xAxisTitleDisplay');
+    const yAxisTitle = document.getElementById('yAxisTitleDisplay');
+
+    if (savedConfig.x_axis) xSelect.value = savedConfig.x_axis;
+    if (savedConfig.y_axis) ySelect.value = savedConfig.y_axis;
+    if (savedConfig.font_family) fontSelect.value = savedConfig.font_family;
+    if (savedConfig.chart_color) colorPicker.value = savedConfig.chart_color;
+    if (savedConfig.corner_radius !== undefined && savedConfig.corner_radius !== null) {
+      cornerRadius.value = savedConfig.corner_radius;
+    }
+
+    if (savedConfig.transparency !== undefined && savedConfig.transparency !== null) {
+      transparency.value = savedConfig.transparency;
+      currentTransparency = parseFloat(savedConfig.transparency);
+    } else {
+      transparency.value = currentTransparency;
+    }
+
+    chartTitle.textContent = savedConfig.chart_title || projectName || `${ySelect.value} by ${xSelect.value}`;
+    xAxisTitle.textContent = savedConfig.export_x_title || xSelect.value;
+    yAxisTitle.textContent = savedConfig.export_y_title || ySelect.value;
+
+    previousXAxisKey = xSelect.value;
+    previousYAxisKey = ySelect.value;
+    transparencyValue.textContent = `${Math.round(currentTransparency * 100)}%`;
+  }
+
+  function getEditableText(id) {
+    return document.getElementById(id).textContent.trim();
+  }
+
+  function getCurrentConfig() {
+    return {
+      chart_type: currentType,
+      x_axis: document.getElementById('xCol').value,
+      y_axis: document.getElementById('yCol').value,
+      chart_color: document.getElementById('colorPicker').value,
+      font_family: document.getElementById('fontFamily').value,
+      corner_radius: parseInt(document.getElementById('cornerRadius').value, 10),
+      transparency: parseFloat(document.getElementById('transparency').value),
+      export_file_name: projectName.trim(),
+      chart_title: getEditableText('chartTitleDisplay'),
+      export_x_title: getEditableText('xAxisTitleDisplay'),
+      export_y_title: getEditableText('yAxisTitleDisplay')
+    };
+  }
+
+  function sanitizeFileName(name) {
+    const cleaned = String(name || '')
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\.+$/, '');
+
+    return cleaned || 'storydata-report';
+  }
+
+  function getExportSettings() {
+    const xKey = document.getElementById('xCol').value;
+    const yKey = document.getElementById('yCol').value;
+    const fileName = sanitizeFileName(projectName || 'storydata-report');
+    const chartTitle = getEditableText('chartTitleDisplay') || projectName || `${yKey} by ${xKey}`;
+    const xAxisTitle = getEditableText('xAxisTitleDisplay') || xKey;
+    const yAxisTitle = getEditableText('yAxisTitleDisplay') || yKey;
+
+    return {
+      fileName,
+      chartTitle,
+      xAxisTitle,
+      yAxisTitle,
+      xKey,
+      yKey
+    };
+  }
+
+  function syncAxisTitlesWithSelectedColumns() {
+    const xSelect = document.getElementById('xCol');
+    const ySelect = document.getElementById('yCol');
+    const xAxisTitle = document.getElementById('xAxisTitleDisplay');
+    const yAxisTitle = document.getElementById('yAxisTitleDisplay');
+
+    const currentX = xSelect.value.trim();
+    const currentY = ySelect.value.trim();
+    const currentXAxisTitle = xAxisTitle.textContent.trim();
+    const currentYAxisTitle = yAxisTitle.textContent.trim();
+
+    if (!currentXAxisTitle || currentXAxisTitle === previousXAxisKey) {
+      xAxisTitle.textContent = currentX;
+    }
+
+    if (!currentYAxisTitle || currentYAxisTitle === previousYAxisKey) {
+      yAxisTitle.textContent = currentY;
+    }
+
+    previousXAxisKey = currentX;
+    previousYAxisKey = currentY;
+  }
+
+  async function saveConfigNow() {
+    if (!projectId) return;
+
+    try {
+      await fetch(`/projects/config/${projectId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(getCurrentConfig())
+      });
+    } catch (error) {
+      console.error("Could not save chart configuration.");
+    }
+  }
+
+  function queueSaveConfig() {
+    if (!projectId) return;
+
+    clearTimeout(saveConfigTimer);
+    saveConfigTimer = setTimeout(saveConfigNow, 250);
+  }
+
+  function normalizeEditableLabel(event) {
+    const element = event.currentTarget;
+    const cleaned = element.textContent.replace(/\s+/g, ' ').trim();
+
+    if (cleaned !== element.textContent) {
+      element.textContent = cleaned;
+    }
+  }
+
+  function handleConfigChange() {
+    syncAxisTitlesWithSelectedColumns();
+    updateChart();
+    queueSaveConfig();
+  }
+
+  function refreshChartLabelsWithoutAnimation() {
+    if (!chartInstance) return;
+
+    const exportSettings = getExportSettings();
+
+    if (chartInstance.data?.datasets?.[0]) {
+      chartInstance.data.datasets[0].label = exportSettings.yAxisTitle;
+    }
+
+    chartInstance.update('none');
+  }
+
+  function handleEditableTitleChange() {
+    syncAxisTitlesWithSelectedColumns();
+    refreshChartLabelsWithoutAnimation();
+    queueSaveConfig();
+  }
+
+  function isAxisChartType() {
+    return ['bar', 'line', 'scatter', 'radar'].includes(currentType);
+  }
+
+  function refreshToolbarButtonStates() {
+    document.querySelectorAll('.toolbar-button').forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.toolAction === activeToolbarMode);
+      button.classList.toggle('is-toggled', button.dataset.toolAction === 'grid-lines' && gridLinesVisible);
+    });
+    syncChartCursor();
+  }
+
+  function setToolbarActiveState(mode) {
+    activeToolbarMode = mode;
+    refreshToolbarButtonStates();
+  }
+
+  function syncToolbarAvailability() {
+    const enabled = isAxisChartType() && !!chartInstance;
+
+    document.querySelectorAll('.toolbar-button').forEach((button) => {
+      button.disabled = !enabled && button.dataset.toolAction !== 'grid-lines';
+    });
+
+    if (!enabled) {
+      setToolbarActiveState(null);
+    }
+  }
+
+  function applyInteractionMode(mode) {
+    if (!chartInstance?.options?.plugins?.zoom) return;
+
+    const enablePan = mode === 'pan';
+    const dragOptions = chartInstance.options.plugins.zoom.zoom.drag;
+
+    chartInstance.options.plugins.zoom.pan.enabled = enablePan;
+    chartInstance.options.plugins.zoom.zoom.drag.enabled = !enablePan;
+    chartInstance.options.plugins.zoom.zoom.wheel.enabled = false;
+    chartInstance.options.plugins.zoom.zoom.pinch.enabled = false;
+
+    if (dragOptions) {
+      dragOptions.backgroundColor = 'rgba(99, 102, 241, 0.12)';
+      dragOptions.borderColor = 'rgba(79, 70, 229, 0.7)';
+      dragOptions.borderWidth = 1;
+    }
+
+    chartInstance.update('none');
+    setToolbarActiveState(mode);
+  }
+
+  function syncChartCursor(isDragging = false) {
+    const canvas = document.getElementById('mainChart');
+    if (!canvas) return;
+
+    if (activeToolbarMode === 'pan') {
+      canvas.style.cursor = isDragging ? 'grabbing' : 'grab';
+      return;
+    }
+
+    canvas.style.cursor = 'default';
+  }
+
+  function attachPanHandlers() {
+    const canvas = document.getElementById('mainChart');
+    if (!canvas || canvas.dataset.panBound === 'true') return;
+
+    canvas.dataset.panBound = 'true';
+
+    canvas.addEventListener('mousedown', (event) => {
+      if (activeToolbarMode !== 'pan' || !isAxisChartType() || !chartInstance) return;
+      if (typeof chartInstance.pan !== 'function') return;
+
+      event.preventDefault();
+      panDragState = {
+        x: event.clientX,
+        y: event.clientY
+      };
+
+      syncChartCursor(true);
+    });
+
+    window.addEventListener('mousemove', (event) => {
+      if (!panDragState || activeToolbarMode !== 'pan' || !chartInstance) return;
+      if (typeof chartInstance.pan !== 'function') return;
+
+      const deltaX = event.clientX - panDragState.x;
+      const deltaY = event.clientY - panDragState.y;
+
+      if (deltaX === 0 && deltaY === 0) return;
+
+      chartInstance.pan({ x: deltaX, y: deltaY }, Object.values(chartInstance.scales || {}), 'none');
+      panDragState = {
+        x: event.clientX,
+        y: event.clientY
+      };
+    });
+
+    const stopPanDrag = () => {
+      if (!panDragState) return;
+      panDragState = null;
+      syncChartCursor(false);
+    };
+
+    window.addEventListener('mouseup', stopPanDrag);
+    canvas.addEventListener('mouseleave', () => {
+      if (!panDragState) {
+        syncChartCursor(false);
+      }
+    });
+  }
+
+  function autoscaleChart() {
+    if (!chartInstance || !isAxisChartType()) return;
+
+    if (typeof chartInstance.resetZoom === 'function') {
+      chartInstance.resetZoom('none');
+    }
+
+    Object.values(chartInstance.options.scales || {}).forEach((scale) => {
+      if (!scale) return;
+      delete scale.min;
+      delete scale.max;
+    });
+
+    chartInstance.update('none');
+  }
+
+  function toggleGridLines() {
+    gridLinesVisible = !gridLinesVisible;
+
+    if (!chartInstance) {
+      refreshToolbarButtonStates();
+      return;
+    }
+
+    const scales = chartInstance.options.scales || {};
+
+    if (currentType === 'radar') {
+      if (scales.r) {
+        scales.r.grid = {
+          ...(scales.r.grid || {}),
+          display: gridLinesVisible
+        };
+        scales.r.angleLines = {
+          ...(scales.r.angleLines || {}),
+          display: gridLinesVisible
+        };
+      }
+    } else {
+      if (scales.x) {
+        scales.x.grid = {
+          ...(scales.x.grid || {}),
+          display: gridLinesVisible,
+          color: 'rgba(148, 163, 184, 0.16)',
+          drawBorder: false
+        };
+      }
+
+      if (scales.y) {
+        scales.y.grid = {
+          ...(scales.y.grid || {}),
+          display: gridLinesVisible,
+          color: 'rgba(148, 163, 184, 0.22)',
+          drawBorder: false
+        };
+      }
+    }
+
+    chartInstance.update('none');
+    refreshToolbarButtonStates();
+  }
+
+  function handleToolbarAction(action, label) {
+    if (action === 'grid-lines') {
+      toggleGridLines();
+      return;
+    }
+
+    if (!chartInstance) return;
+
+    if (!isAxisChartType()) {
+      return;
+    }
+
+    switch (action) {
+      case 'autoscale':
+        autoscaleChart();
+        setToolbarActiveState(null);
+        break;
+      case 'zoom-in':
+        if (typeof chartInstance.zoom === 'function') {
+          chartInstance.zoom(1.15);
+        }
+        setToolbarActiveState('zoom-in');
+        break;
+      case 'zoom-out':
+        if (typeof chartInstance.zoom === 'function') {
+          chartInstance.zoom(0.85);
+        }
+        setToolbarActiveState('zoom-out');
+        break;
+      case 'pan':
+        applyInteractionMode('pan');
+        break;
+      default:
+        break;
+    }
+  }
+
+  function handleTransparencyChange() {
+    currentTransparency = parseFloat(document.getElementById('transparency').value);
+    document.getElementById('transparencyValue').textContent = `${Math.round(currentTransparency * 100)}%`;
+    handleConfigChange();
+  }
+
+  async function setChartType(type) {
+    currentType = type;
+    updateChart();
+    queueSaveConfig();
+  }
+
+  function formatNumber(n) {
+    const num = Number(n);
+    if (Number.isNaN(num)) return n;
+    return num.toLocaleString();
+  }
+
+  function getTooltipValue(context) {
+    if (context.parsed && typeof context.parsed === 'object') {
+      if (typeof context.parsed.y === 'number') return context.parsed.y;
+      if (typeof context.parsed.r === 'number') return context.parsed.r;
+    }
+
+    if (typeof context.parsed === 'number') return context.parsed;
+
+    const raw = context.raw;
+    if (typeof raw === 'number') return raw;
+    if (raw && typeof raw === 'object') {
+      if (typeof raw.y === 'number') return raw.y;
+      if (typeof raw.r === 'number') return raw.r;
+    }
+
+    return raw;
+  }
+
+  const barValueLabels = {
+    id: 'barValueLabels',
+    afterDatasetsDraw(chart, args, opts) {
+      if (chart.config.type !== 'bar') return;
+
+      const { ctx } = chart;
+      const dataset = chart.data.datasets[0];
+      const meta = chart.getDatasetMeta(0);
+
+      ctx.save();
+      ctx.font = `700 12px ${opts.fontFamily || 'Inter'}`;
+      ctx.fillStyle = opts.color || '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      meta.data.forEach((bar, i) => {
+        const val = dataset.data[i];
+        if (val === null || val === undefined || Number.isNaN(val)) return;
+
+        const label = Number(val).toLocaleString();
+        ctx.fillText(label, bar.x, bar.y - 8);
+      });
+
+      ctx.restore();
+    }
+  };
+
+  function updateChart() {
+    const exportSettings = getExportSettings();
+    const xKey = exportSettings.xKey;
+    const yKey = exportSettings.yKey;
+    const font = document.getElementById('fontFamily').value;
+    const color = document.getElementById('colorPicker').value;
+    const radius = parseInt(document.getElementById('cornerRadius').value, 10);
+    const transparency = parseFloat(document.getElementById('transparency').value);
+
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+
+    const yValues = rawData[yKey].map(v => {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    });
+
+    const finiteVals = yValues.filter(v => Number.isFinite(v));
+    const maxVal = finiteVals.length ? Math.max(...finiteVals) : 0;
+    const paddedMax = maxVal === 0 ? 10 : Math.ceil(maxVal * 1.12);
+
+    const isCircular = ['doughnut', 'polarArea'].includes(currentType);
+    const isBar = currentType === 'bar';
+    const supportsRadius = ['bar', 'doughnut', 'polarArea'].includes(currentType);
+    const segmentColors = buildSegmentPalette(color, rawData[xKey].length, transparency);
+    const segmentBorderColors = buildSegmentPalette(color, rawData[xKey].length, 1);
+
+    chartInstance = new Chart(ctx, {
+      type: currentType,
+      data: {
+        labels: rawData[xKey],
+        datasets: [{
+          label: exportSettings.yAxisTitle,
+          data: yValues,
+          backgroundColor: isCircular
+            ? segmentColors
+            : hexToRgba(color, transparency),
+          borderColor: isCircular ? segmentBorderColors : color,
+          borderWidth: isBar || isCircular ? 2 : 1,
+          borderRadius: supportsRadius ? Math.min(radius, 24) : 0,
+          borderSkipped: isBar ? false : undefined,
+          categoryPercentage: isBar ? 0.62 : undefined,
+          barPercentage: isBar ? 0.78 : undefined,
+          tension: currentType === 'line' ? 0.35 : 0,
+          pointRadius: (currentType === 'line') ? 3 : 2,
+          pointHoverRadius: (currentType === 'line') ? 5 : 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 650 },
+        layout: { padding: { top: 8, left: 8, right: 10, bottom: 0 } },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              font: { family: font, size: 12, weight: '700' },
+              usePointStyle: false,
+              boxWidth: 30,
+              boxHeight: 10,
+              color: '#0f172a'
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+            padding: 12,
+            cornerRadius: 10,
+            titleFont: { family: font, size: 12, weight: '700' },
+            bodyFont: { family: font, size: 12, weight: '600' },
+            callbacks: {
+              label: (c) => `${c.label}: ${formatNumber(getTooltipValue(c))}`
+            }
+          },
+          zoom: isCircular ? undefined : {
+            pan: {
+              enabled: false,
+              mode: 'xy'
+            },
+            zoom: {
+              wheel: {
+                enabled: false
+              },
+              pinch: {
+                enabled: false
+              },
+              drag: {
+                enabled: true,
+                modifierKey: null,
+                backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                borderColor: 'rgba(79, 70, 229, 0.7)',
+                borderWidth: 1
+              },
+              mode: 'xy'
+            },
+            limits: {
+              x: { minRange: 1 },
+              y: { minRange: 1 }
+            }
+          },
+          barValueLabels: {
+            fontFamily: font.replaceAll("'", ""),
+            color: '#0f172a'
+          }
+        },
+        scales: isCircular ? {} : {
+          x: {
+            grid: {
+              display: gridLinesVisible,
+              color: 'rgba(148, 163, 184, 0.16)',
+              drawBorder: false
+            },
+            ticks: {
+              font: { family: font, size: 11, weight: '700' },
+              color: '#334155'
+            }
+          },
+          y: {
+            beginAtZero: true,
+            suggestedMax: paddedMax,
+            ticks: {
+              font: { family: font, size: 11, weight: '700' },
+              color: '#334155',
+              callback: (v) => formatNumber(v)
+            },
+            grid: {
+              display: gridLinesVisible,
+              color: 'rgba(148, 163, 184, 0.22)',
+              drawBorder: false
+            }
+          }
+        }
+      },
+      plugins: [barValueLabels]
+    });
+
+    if (isAxisChartType()) {
+      applyInteractionMode(activeToolbarMode === 'pan' ? 'pan' : null);
+    } else {
+      setToolbarActiveState(null);
+    }
+
+    syncToolbarAvailability();
+    refreshToolbarButtonStates();
+  }
+
+  function buildExportCanvas() {
+    const exportSettings = getExportSettings();
+    const chartCanvas = document.getElementById('mainChart');
+    const font = document.getElementById('fontFamily').value;
+    const titleFont = `700 28px ${font}`;
+    const axisFont = `700 18px ${font}`;
+    const subtitleFont = `600 12px ${font}`;
+    const leftPadding = 120;
+    const rightPadding = 44;
+    const topPadding = 86;
+    const bottomPadding = 84;
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = chartCanvas.width + leftPadding + rightPadding;
+    exportCanvas.height = chartCanvas.height + topPadding + bottomPadding;
+
+    const ctx = exportCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = titleFont;
+    ctx.fillText(exportSettings.chartTitle, exportCanvas.width / 2, 42);
+
+    ctx.font = subtitleFont;
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(`StoryData • ${currentType.toUpperCase()} chart`, exportCanvas.width / 2, 68);
+
+    const chartX = leftPadding;
+    const chartY = topPadding;
+    ctx.drawImage(chartCanvas, chartX, chartY);
+
+    ctx.font = axisFont;
+    ctx.fillStyle = '#334155';
+    ctx.fillText(exportSettings.xAxisTitle, chartX + (chartCanvas.width / 2), exportCanvas.height - 34);
+
+    ctx.save();
+    ctx.translate(34, chartY + (chartCanvas.height / 2));
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(exportSettings.yAxisTitle, 0, 0);
+    ctx.restore();
+
+    return exportCanvas;
+  }
+
+  function generateTable() {
+    const keys = Object.keys(rawData);
+
+    document.getElementById('tableHeader').innerHTML = keys.map(k =>
+      `<th class="px-6 py-4 border-b border-slate-100 font-bold uppercase tracking-widest text-slate-400 text-[10px]">${k}</th>`
+    ).join('');
+
+    document.getElementById('tableBody').innerHTML = rawData[keys[0]].map((_, i) => `
+      <tr class="border-b border-slate-50 hover:bg-slate-50 transition">
+        ${keys.map(k => `<td class="px-6 py-4 max-w-[220px] truncate">${rawData[k][i]}</td>`).join('')}
+      </tr>
+    `).join('');
+
+    document.getElementById('rowCount').innerText = `${rawData[keys[0]].length} ROWS`;
+  }
+
+  async function exportPNG() {
+    await saveConfigNow();
+    const exportSettings = getExportSettings();
+    const exportCanvas = buildExportCanvas();
+    const link = document.createElement('a');
+    link.download = `${exportSettings.fileName}.png`;
+    link.href = exportCanvas.toDataURL('image/png', 1.0);
+    link.click();
+  }
+
+  async function exportPDF() {
+    const { jsPDF } = window.jspdf;
+    await saveConfigNow();
+    const exportSettings = getExportSettings();
+    const exportCanvas = buildExportCanvas();
+    const imgData = exportCanvas.toDataURL('image/png', 1.0);
+
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    const margin = 40;
+    const top = 40;
+    const maxW = pageWidth - margin * 2;
+    const maxH = pageHeight - top - margin;
+
+    const ratio = Math.min(maxW / exportCanvas.width, maxH / exportCanvas.height);
+    const drawW = exportCanvas.width * ratio;
+    const drawH = exportCanvas.height * ratio;
+
+    const x = (pageWidth - drawW) / 2;
+    const y = top;
+
+    pdf.addImage(imgData, 'PNG', x, y, drawW, drawH);
+    pdf.save(`${exportSettings.fileName}.pdf`);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    applySavedConfig();
+    generateTable();
+    updateChart();
+    attachPanHandlers();
+
+    document.querySelectorAll('.toolbar-button').forEach((button) => {
+      const action = button.dataset.toolAction;
+
+      button.addEventListener('click', () => handleToolbarAction(action));
+    });
+
+    ['chartTitleDisplay', 'xAxisTitleDisplay', 'yAxisTitleDisplay'].forEach((id) => {
+      const element = document.getElementById(id);
+      element.addEventListener('input', handleEditableTitleChange);
+      element.addEventListener('blur', (event) => {
+        normalizeEditableLabel(event);
+        handleEditableTitleChange();
+      });
+      element.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      });
+    });
+
+    document.getElementById('exportPngBtn').addEventListener('click', exportPNG);
+    document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+  });
+</script>
+</body>
+</html>

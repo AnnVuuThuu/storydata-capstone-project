@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Error | StoryData</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+
+<body class="overflow-x-hidden font-['Inter'] min-h-screen flex items-center justify-center px-6">
+
+    <div class="w-full max-w-lg relative z-10">
+        <div class="bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-[0_20px_70px_rgba(15,23,42,0.08)] text-center relative overflow-hidden">
+
+            <!-- Icon -->
+            <div class="w-16 h-16 mx-auto mb-6 bg-red-50 rounded-2xl flex items-center justify-center border border-red-100">
+                <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+                </svg>
+            </div>
+
+            <!-- Heading -->
+            <p class="text-[11px] font-bold uppercase tracking-[0.24em] text-red-400 mb-3">
+                Upload Issue
+            </p>
+
+            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight mb-4">
+                Something went wrong
+            </h1>
+
+            <p class="text-slate-600 text-lg leading-relaxed max-w-md mx-auto mb-8">
+                We couldn’t process your file. Try uploading a supported format or go back and try again.
+            </p>
+
+            <!-- Message box -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 mb-8 text-center">
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-3">
+                    Upload Feedback
+                </p>
+
+                <p class="text-base text-slate-700 leading-relaxed max-w-sm mx-auto">
+                    {{ message }}
+                </p>
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <a href="/"
+                   class="inline-flex items-center justify-center px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-[0.18em] hover:bg-indigo-600 transition shadow-lg shadow-slate-200">
+                    Go Back
+                </a>
+
+                <a href="/resources"
+                   class="inline-flex items-center justify-center px-6 py-3 bg-white text-slate-700 rounded-xl text-xs font-bold uppercase tracking-[0.18em] border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 transition">
+                    View Resources
+                </a>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

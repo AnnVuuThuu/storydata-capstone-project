@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+
+html {
+  overflow-y: scroll;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: 'Inter', sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at top left, rgba(99, 102, 241, 0.08), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(168, 85, 247, 0.06), transparent 30%),
+    linear-gradient(135deg, #f8fafc 0%, #ffffff 45%, #eef2ff 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.12), transparent 22%),
+    radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.10), transparent 24%),
+    radial-gradient(circle at 78% 82%, rgba(168, 85, 247, 0.09), transparent 24%),
+    radial-gradient(circle at 30% 72%, rgba(59, 130, 246, 0.07), transparent 20%);
+  filter: blur(20px);
+  animation: ambientFloat 18s ease-in-out infinite alternate;
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.45), transparent 30%),
+    radial-gradient(circle at 55% 55%, rgba(99, 102, 241, 0.035), transparent 35%);
+  filter: blur(24px);
+}
+
+@keyframes ambientFloat {
+  0%   { transform: translate3d(0px, 0px, 0) scale(1); }
+  50%  { transform: translate3d(14px, -10px, 0) scale(1.03); }
+  100% { transform: translate3d(-10px, 12px, 0) scale(1.01); }
+}
+
+h1, h2 {
+  font-weight: 900 !important;
+  letter-spacing: -0.05em !important;
+}
+
+@keyframes custom-ping {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+.group:hover .ring-anim {
+  animation: custom-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.nav-link {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: all 0.3s ease;
+}
+
+.account-dropdown[open] summary svg.account-caret {
+  transform: rotate(180deg);
+}

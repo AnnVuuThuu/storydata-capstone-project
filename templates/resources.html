@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Resources | StoryData</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        .resource-question {
+            transition:
+                transform 0.22s ease,
+                box-shadow 0.22s ease,
+                border-color 0.22s ease,
+                background-color 0.22s ease;
+            transform: translate3d(0, 0, 0);
+            will-change: transform;
+        }
+
+        .resource-question:hover {
+            border-color: rgba(99, 102, 241, 0.24);
+            box-shadow: 0 18px 50px rgba(15, 23, 42, 0.06);
+            background-color: rgba(248, 250, 252, 0.92);
+        }
+
+        .resource-question summary {
+            transition: transform 0.22s ease;
+            will-change: transform;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden {{ 'theme-dark text-slate-100' if current_theme == 'dark' else '' }}">
+
+<nav class="fixed top-0 w-full {{ 'bg-slate-900/80 border-slate-700' if current_theme == 'dark' else 'bg-white/80 border-slate-200' }} backdrop-blur-md border-b z-40">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3 group cursor-pointer" onclick="window.location.href='/'">
+            <div class="relative flex items-end gap-1 h-6">
+                <div class="w-1.5 h-3 bg-indigo-400 rounded-full transition-all group-hover:h-5"></div>
+                <div class="w-1.5 h-5 bg-indigo-500 rounded-full transition-all group-hover:h-3"></div>
+                <div class="w-1.5 h-6 bg-indigo-600 rounded-full"></div>
+            </div>
+            <span class="text-xl font-bold {{ 'text-white' if current_theme == 'dark' else 'text-slate-900' }} tracking-tight">StoryData</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-8">
+            <a href="/" class="text-sm font-semibold {{ 'text-slate-300 hover:text-indigo-300' if current_theme == 'dark' else 'text-slate-600 hover:text-indigo-600' }}">Home</a>
+            <a href="/projects" class="text-sm font-semibold {{ 'text-slate-300 hover:text-indigo-300' if current_theme == 'dark' else 'text-slate-600 hover:text-indigo-600' }}">My Projects</a>
+            <a href="/resources" class="text-sm font-semibold text-indigo-600">Resources</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            {% if current_user %}
+            <details class="account-dropdown relative">
+                <summary class="list-none flex items-center gap-2 px-3 py-1.5 rounded-full border {{ 'border-slate-700 bg-slate-800/80 hover:bg-slate-800' if current_theme == 'dark' else 'border-slate-200 hover:bg-slate-50' }} transition cursor-pointer">
+                    <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold {{ 'text-slate-100' if current_theme == 'dark' else 'text-slate-700' }}">{{ current_user['name'] }}</span>
+                    <svg class="account-caret w-4 h-4 {{ 'text-slate-400' if current_theme == 'dark' else 'text-slate-500' }} transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </summary>
+                <div class="absolute right-0 mt-3 w-56 rounded-2xl border {{ 'border-slate-700 bg-slate-900/95' if current_theme == 'dark' else 'border-slate-200 bg-white/95' }} backdrop-blur-xl shadow-xl p-2">
+                    <a href="{{ url_for('account_settings') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold {{ 'text-slate-100 hover:bg-slate-800' if current_theme == 'dark' else 'text-slate-700 hover:bg-slate-50' }}">Settings</a>
+                    <form action="{{ url_for('logout') }}" method="POST">
+                        <button type="submit" class="w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50/10">Log Out</button>
+                    </form>
+                </div>
+            </details>
+            {% else %}
+            <button onclick="window.location.href='{{ url_for('login') }}'" class="flex items-center gap-2 px-3 py-1.5 rounded-full border {{ 'border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-100' if current_theme == 'dark' else 'border-slate-200 hover:bg-slate-50 text-slate-700' }} transition">
+                <div class="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <span class="text-xs font-bold">Account</span>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<main class="p-4 pt-32 pb-16">
+    <div class="max-w-5xl w-full mx-auto">
+
+        <div class="text-center mb-12">
+            <p class="text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-500 mb-4">
+                Help Center
+            </p>
+            <h1 class="text-5xl font-extrabold {{ 'text-white' if current_theme == 'dark' else 'text-slate-900' }} mb-4 tracking-tight">
+                Resources <span class="text-indigo-600">and guidance.</span>
+            </h1>
+            <p class="{{ 'text-slate-300' if current_theme == 'dark' else 'text-slate-500' }} text-lg max-w-2xl mx-auto leading-relaxed">
+                Everything you need to upload your data correctly, understand chart behavior,
+                and use StoryData with confidence.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
+            <div class="bg-white border border-slate-200 rounded-[1.75rem] p-6 shadow-sm">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Upload</h3>
+                <p class="text-sm text-slate-500 leading-relaxed">
+                    Import CSV or Excel files with column headers and numeric values.
+                </p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-[1.75rem] p-6 shadow-sm">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m4 6V7m4 10v-3M5 19h14"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Analyze</h3>
+                <p class="text-sm text-slate-500 leading-relaxed">
+                    Select chart types, map columns, and tailor the visual design.
+                </p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-[1.75rem] p-6 shadow-sm">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center mb-4">
+                    <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-10V6m0 12v-2"/>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Export</h3>
+                <p class="text-sm text-slate-500 leading-relaxed">
+                    Download polished visual outputs in PNG or PDF format.
+                </p>
+            </div>
+        </div>
+
+        <div class="{{ 'bg-white/95 border-slate-700' if current_theme == 'dark' else 'bg-white border-slate-200' }} border rounded-[2rem] p-4 md:p-5 shadow-sm space-y-4">
+
+            <details class="group resource-question rounded-[1.5rem] border border-slate-200 bg-slate-50/70 overflow-hidden" open>
+                <summary class="list-none cursor-pointer px-6 py-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">How do I get started with StoryData?</h2>
+                        <p class="text-sm text-slate-500 mt-1">A simple step-by-step guide to using StoryData.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 group-open:rotate-180 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="px-6 pb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-500 mb-3">Step 1</div>
+                            <p class="text-slate-700 leading-relaxed">Go to the Home page and choose either <span class="font-semibold">Upload Data</span> or <span class="font-semibold">Manual Entry</span>.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-500 mb-3">Step 2</div>
+                            <p class="text-slate-700 leading-relaxed">Make sure your first row contains column headers so StoryData can understand the structure.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-500 mb-3">Step 3</div>
+                            <p class="text-slate-700 leading-relaxed">On the dashboard, select your label column and numeric value column to generate the chart.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-500 mb-3">Step 4</div>
+                            <p class="text-slate-700 leading-relaxed">Customize the appearance, then export your final visualization as a PNG or PDF.</p>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <details class="group resource-question rounded-[1.5rem] border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <summary class="list-none cursor-pointer px-6 py-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">What file formats work best?</h2>
+                        <p class="text-sm text-slate-500 mt-1">What files work best and how to format them.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 group-open:rotate-180 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="px-6 pb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+                            <h3 class="font-bold text-slate-900 mb-3">Supported uploads</h3>
+                            <div class="space-y-2 text-slate-700">
+                                <p>✅ <span class="font-semibold">.csv</span> files</p>
+                                <p>✅ <span class="font-semibold">.xlsx</span> Excel files</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+                            <h3 class="font-bold text-slate-900 mb-3">Best format practices</h3>
+                            <div class="space-y-2 text-slate-700">
+                                <p>✅ First row should contain headers</p>
+                                <p>✅ Include at least one numeric column</p>
+                                <p>✅ Keep labels in one clear category column</p>
+                                <p>✅ Remove unnecessary decorative title rows before upload</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 bg-slate-900 text-white rounded-[1.5rem] p-6">
+                        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-300 mb-3">Example</p>
+                        <pre class="text-sm whitespace-pre-wrap font-mono text-slate-100">Month,Sales
+Jan,120
+Feb,150
+Mar,90
+Apr,200</pre>
+                        <p class="text-sm text-slate-300 mt-4">
+                            Manual Entry uses the same comma-separated structure.
+                        </p>
+                    </div>
+                </div>
+            </details>
+
+            <details class="group resource-question rounded-[1.5rem] border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <summary class="list-none cursor-pointer px-6 py-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">How does StoryData clean my data?</h2>
+                        <p class="text-sm text-slate-500 mt-1">What happens behind the scenes before visualization.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 group-open:rotate-180 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="px-6 pb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">Blank values</h3>
+                            <p class="text-slate-600 leading-relaxed">Empty cells in numeric columns are cleaned and can be interpreted for chart generation more consistently.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">Extra empty rows</h3>
+                            <p class="text-slate-600 leading-relaxed">Completely empty rows and columns are removed before the chart is prepared.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">Messy columns</h3>
+                            <p class="text-slate-600 leading-relaxed">Non-essential columns may be ignored so the chart can focus more on the useful numeric data.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">Large datasets</h3>
+                            <p class="text-slate-600 leading-relaxed">If your data is very large, StoryData may group or simplify rows to keep the final chart readable.</p>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <details class="group resource-question rounded-[1.5rem] border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <summary class="list-none cursor-pointer px-6 py-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">Which chart should I use?</h2>
+                        <p class="text-sm text-slate-500 mt-1">When to use each chart type effectively.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 group-open:rotate-180 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="px-6 pb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900">Bar</h3>
+                            <p class="text-slate-600 mt-2">Best for comparing values across categories, such as sales by product or score by group.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900">Line</h3>
+                            <p class="text-slate-600 mt-2">Best for trends over time, such as monthly performance or yearly growth.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900">Doughnut / Polar</h3>
+                            <p class="text-slate-600 mt-2">Useful for showing composition or proportional breakdowns of a whole.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900">Scatter</h3>
+                            <p class="text-slate-600 mt-2">Useful when comparing two variables and looking for patterns or relationships.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900">Radar</h3>
+                            <p class="text-slate-600 mt-2">Good for multi-category comparisons, especially performance profiles or rankings.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900">Choosing the right one</h3>
+                            <p class="text-slate-600 mt-2">If you are unsure, start with a bar chart. It is usually the clearest and most readable option.</p>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <details class="group resource-question rounded-[1.5rem] border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <summary class="list-none cursor-pointer px-6 py-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">How should I format manual entry data?</h2>
+                        <p class="text-sm text-slate-500 mt-1">How to structure pasted data correctly.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 group-open:rotate-180 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="px-6 pb-6">
+                    <div class="bg-white border border-slate-200 rounded-[1.5rem] p-6">
+                        <ul class="space-y-3 text-slate-700">
+                            <li>• Use commas to separate columns.</li>
+                            <li>• Put your headers on the first line.</li>
+                            <li>• Keep one label column and at least one numeric column.</li>
+                            <li>• Avoid pasting long paragraphs or decorative title text inside the dataset.</li>
+                            <li>• Review your values before generating the chart to avoid unexpected results.</li>
+                        </ul>
+                    </div>
+                </div>
+            </details>
+
+            <details class="group resource-question rounded-[1.5rem] border border-slate-200 bg-slate-50/70 overflow-hidden">
+                <summary class="list-none cursor-pointer px-6 py-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800">What should I do if something goes wrong?</h2>
+                        <p class="text-sm text-slate-500 mt-1">Common issues and how to fix them quickly.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 group-open:rotate-180 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                </summary>
+                <div class="px-6 pb-6">
+                    <div class="space-y-4">
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">The chart looks wrong</h3>
+                            <p class="text-slate-600">Check whether your selected value column contains actual numbers and not labels or notes.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">The upload fails</h3>
+                            <p class="text-slate-600">Make sure the file is not empty and that it includes headers and at least one numeric column.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">The wrong columns appear</h3>
+                            <p class="text-slate-600">Some uploaded files contain extra title or note columns. Cleaning the sheet before upload can help improve chart accuracy.</p>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+                            <h3 class="font-bold text-slate-900 mb-2">My dataset is too large</h3>
+                            <p class="text-slate-600">Try simplifying the file or reducing unnecessary columns if the final visualization feels too crowded.</p>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+        </div>
+
+    </div>
+</main>
+
+<script>
+  document.addEventListener("mousemove", (e) => {
+    const x = (e.clientX / window.innerWidth - 0.5) * 10;
+    const y = (e.clientY / window.innerHeight - 0.5) * 10;
+
+    document.body.style.setProperty("--mx", `${x}px`);
+    document.body.style.setProperty("--my", `${y}px`);
+  });
+
+  const questionCards = document.querySelectorAll(".resource-question");
+
+  questionCards.forEach((card) => {
+    const summary = card.querySelector("summary");
+
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+
+      const moveX = ((relX - centerX) / centerX) * 6;
+      const moveY = ((relY - centerY) / centerY) * 4;
+
+      card.style.transform = `translate3d(${moveX}px, ${moveY}px, 0)`;
+      if (summary) {
+        summary.style.transform = `translate3d(${moveX * 0.35}px, ${moveY * 0.35}px, 0)`;
+      }
+    });
+
+    card.addEventListener("mouseleave", () => {
+      card.style.transform = "translate3d(0px, 0px, 0)";
+      if (summary) {
+        summary.style.transform = "translate3d(0px, 0px, 0)";
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
